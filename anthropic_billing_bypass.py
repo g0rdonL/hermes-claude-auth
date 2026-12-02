@@ -1827,6 +1827,12 @@ def _rl_wrap_call(original_method):
             except Exception as exc:  # noqa: BLE001 — re-raised unless it's a 429 we handle
                 if not _rl_is_rate_limit_error(exc):
                     raise
+                # Only Anthropic subscription windows reset on a schedule worth
+                # sleeping through.  A 429 from any other provider (e.g.
+                # opencode-go "all upstream keys exhausted") must re-raise so
+                # Hermes core runs its fallback chain instead of looping here.
+                if getattr(self, "provider", None) != "anthropic":
+                    raise
                 attempt += 1
                 # Decide whether to wait-and-retry or give up (re-raise so
                 # Hermes core's normal handling/give-up path takes over).
